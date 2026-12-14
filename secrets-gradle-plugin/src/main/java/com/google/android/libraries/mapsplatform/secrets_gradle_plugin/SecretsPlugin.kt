@@ -125,11 +125,7 @@ class SecretsPlugin : Plugin<Project> {
         // 4. Inject product-flavor specific properties (both per-dimension flavors and combined
         // multi-dimension flavorName, e.g., free.properties, staging.properties, freeStaging.properties)
         val injectedFlavorFiles = mutableSetOf<String>()
-        val productFlavors = try {
-            variant.productFlavors.orEmpty()
-        } catch (_: LinkageError) {
-            emptyList()
-        }
+        val productFlavors = variant.productFlavors.orEmpty()
         productFlavors.forEach { (_, dimensionFlavor) ->
             if (dimensionFlavor.isNotEmpty() && injectedFlavorFiles.add(dimensionFlavor)) {
                 project.loadOptionalVariantProperties("$dimensionFlavor.properties")?.let {

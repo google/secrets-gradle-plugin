@@ -34,8 +34,8 @@ java {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
-        apiVersion.set(KotlinVersion.KOTLIN_2_2)
-        languageVersion.set(KotlinVersion.KOTLIN_2_2)
+        apiVersion.set(KotlinVersion.KOTLIN_2_0)
+        languageVersion.set(KotlinVersion.KOTLIN_2_0)
     }
 }
 
@@ -45,15 +45,26 @@ tasks.named<PluginUnderTestMetadata>("pluginUnderTestMetadata") {
     pluginClasspath.from(agpTestRuntime)
 }
 
-// Declare compatibility with Gradle 8.0+ in published Gradle Module Metadata so that
-// consumers on Gradle 8.x are not forced to upgrade to Gradle 9.x to resolve the plugin.
+// Declare compatibility with Gradle 8.11+ (the first 8.x release embedding Kotlin 2.0) in
+// published Gradle Module Metadata so consumers on Gradle 8.11–8.14.x can resolve the plugin
+// and read its Kotlin 2.0 metadata without upgrading to Gradle 9.x.
 configurations.matching { it.name == "apiElements" || it.name == "runtimeElements" }.configureEach {
     attributes {
         attribute(
             GradlePluginApiVersion.GRADLE_PLUGIN_API_VERSION_ATTRIBUTE,
-            objects.named(GradlePluginApiVersion::class.java, "8.0")
+            objects.named(GradlePluginApiVersion::class.java, "8.11")
         )
     }
+}
+
+val localPluginRepoDir = layout.buildDirectory.dir("repository")
+
+tasks.named<Test>("test") {
+    dependsOn("publishAllPublicationsToLocalPluginRepositoryRepository")
+    inputs.dir(localPluginRepoDir)
+    systemProperty("secretsPluginRepoDir", localPluginRepoDir.get().asFile.absolutePath)
+    systemProperty("secretsPluginVersion", PluginInfo.version)
+    systemProperty("agp8Version", libs.versions.agpApi.get())
 }
 
 dependencies {
@@ -131,7 +142,5 @@ object PluginInfo {
         "com.google.android.libraries.mapsplatform.secrets_gradle_plugin.SecretsPlugin"
     const val name = "secretsGradlePlugin"
     const val url = "https://github.com/google/secrets-gradle-plugin"
-    // {x-release-please-start-version}
     const val version = "2.0.2"
-    // {x-release-please-end}
 }

@@ -610,6 +610,106 @@ class SecretsPluginFunctionalTest {
         )
     }
 
+    @Test
+    fun `gradle 8_14_7 and AGP 8_x resolve published plugin metadata and inject secrets end-to-end`() {
+        val pluginRepoDir = requireNotNull(System.getProperty("secretsPluginRepoDir")) {
+            "secretsPluginRepoDir system property must be set"
+        }
+        val pluginVersion = requireNotNull(System.getProperty("secretsPluginVersion")) {
+            "secretsPluginVersion system property must be set"
+        }
+        val agp8Version = requireNotNull(System.getProperty("agp8Version")) {
+            "agp8Version system property must be set"
+        }
+        val repoUri = File(pluginRepoDir).toURI().toString()
+
+        testProjectDir.newFile("settings.gradle.kts").writeText(
+            """
+            pluginManagement {
+                repositories {
+                    maven {
+                        url = uri("$repoUri")
+                    }
+                    google()
+                    mavenCentral()
+                }
+            }
+            dependencyResolutionManagement {
+                repositories {
+                    google()
+                    mavenCentral()
+                }
+            }
+            rootProject.name = "functional-gradle8-test"
+            """.trimIndent()
+        )
+        testProjectDir.newFile("secrets.properties").writeText(
+            """
+            gradle8Key=GRADLE_8_SECRET_VALUE
+            """.trimIndent()
+        )
+        testProjectDir.newFile("build.gradle.kts").writeText(
+            """
+            plugins {
+                id("com.android.application") version "$agp8Version"
+                id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin") version "$pluginVersion"
+            }
+
+            android {
+                namespace = "com.example.gradle8"
+                compileSdk = 36
+                defaultConfig {
+                    applicationId = "com.example.gradle8"
+                    minSdk = 24
+                    targetSdk = 36
+                    versionCode = 1
+                    versionName = "1.0"
+                }
+                buildFeatures {
+                    buildConfig = true
+                }
+                compileOptions {
+                    sourceCompatibility = JavaVersion.VERSION_17
+                    targetCompatibility = JavaVersion.VERSION_17
+                }
+            }
+
+            secrets {
+                propertiesFileName = "secrets.properties"
+            }
+            """.trimIndent()
+        )
+        writeMainManifest(
+            testProjectDir.root,
+            """
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                <application>
+                    <meta-data
+                        android:name="com.google.android.geo.API_KEY"
+                        android:value="${dollar}{gradle8Key}" />
+                </application>
+            </manifest>
+            """.trimIndent()
+        )
+
+        val result = GradleRunner.create()
+            .withGradleVersion("8.14.7")
+            .withProjectDir(testProjectDir.root)
+            .withArguments("generateDebugBuildConfig", "processDebugMainManifest", "--stacktrace")
+            .build()
+
+        assertEquals(TaskOutcome.SUCCESS, result.task(":generateDebugBuildConfig")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, result.task(":processDebugMainManifest")?.outcome)
+        assertTrue(
+            findGeneratedBuildConfig("debug").readText()
+                .contains("""public static final String gradle8Key = "GRADLE_8_SECRET_VALUE";""")
+        )
+        assertTrue(
+            findMergedManifest("processDebugMainManifest").readText()
+                .contains("""android:value="GRADLE_8_SECRET_VALUE"""")
+        )
+    }
+
     private fun createRunner(vararg args: String): GradleRunner {
         return GradleRunner.create()
             .withProjectDir(testProjectDir.root)

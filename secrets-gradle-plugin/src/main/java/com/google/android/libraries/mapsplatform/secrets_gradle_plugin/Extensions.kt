@@ -121,7 +121,7 @@ internal fun Project.loadRootOrModulePropertiesFile(fileName: String): Propertie
 
     if (rootProperties == null && moduleProperties == null) {
         throw FileNotFoundException(
-            "The file '${rootFile.absolutePath}' could not be found"
+            "The file '$fileName' could not be found in '${rootDir.absolutePath}' or '${projectDir.absolutePath}'"
         )
     }
 
