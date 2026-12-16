@@ -35,7 +35,7 @@ pluginManagement {
 
 ```toml
 [versions]
-secretsGradlePlugin = "2.0.2"
+secretsGradlePlugin = "2.0.1"
 
 [plugins]
 secrets-gradle-plugin = { id = "com.google.android.libraries.mapsplatform.secrets-gradle-plugin", version.ref = "secretsGradlePlugin" }
@@ -65,14 +65,14 @@ plugins {
 Groovy:
 ```groovy
 plugins {
-    id 'com.google.android.libraries.mapsplatform.secrets-gradle-plugin' version '2.0.2' apply false
+    id 'com.google.android.libraries.mapsplatform.secrets-gradle-plugin' version '2.0.1' apply false
 }
 ```
 
 Kotlin:
 ```kotlin
 plugins {
-    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin") version "2.0.2" apply false
+    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin") version "2.0.1" apply false
 }
 ```
 
@@ -101,7 +101,7 @@ In your root-level `build.gradle` / `build.gradle.kts` file:
 ```kotlin
 buildscript {
     dependencies {
-        classpath("com.google.android.libraries.mapsplatform.secrets-gradle-plugin:secrets-gradle-plugin:2.0.2")
+        classpath("com.google.android.libraries.mapsplatform.secrets-gradle-plugin:secrets-gradle-plugin:2.0.1")
     }
 }
 ```
